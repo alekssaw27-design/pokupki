@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Список покупок</title>
+  <script src="https://st.max.ru/js/max-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f5;
+      padding: 16px;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    h1 {
+      font-size: 20px;
+      margin-bottom: 16px;
+      color: #1a1a1a;
+    }
+    .add-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .add-form input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      font-size: 16px;
+      outline: none;
+    }
+    .add-form input:focus { border-color: #007aff; }
+    .add-form button {
+      padding: 12px 20px;
+      background: #007aff;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .add-form button:active { opacity: 0.7; }
+    .list { list-style: none; }
+    .list li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 4px;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 16px;
+    }
+    .list li:last-child { border-bottom: none; }
+    .list li.done .item-text {
+      text-decoration: line-through;
+      color: #999;
+    }
+    .list li input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: #007aff;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .item-text {
+      flex: 1;
+      word-break: break-word;
+    }
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #ff3b30;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 4px 8px;
+      flex-shrink: 0;
+    }
+    .empty {
+      text-align: center;
+      color: #999;
+      padding: 32px 0;
+      font-size: 15px;
+    }
+    .status {
+      text-align: center;
+      font-size: 12px;
+      color: #999;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🛒 Список покупок</h1>
+    <div class="add-form">
+      <input type="text" id="itemInput" placeholder="Название товара..." autocomplete="off">
+      <button id="addBtn">Добавить</button>
+    </div>
+    <ul class="list" id="list"></ul>
+    <div class="status" id="status">Загрузка...</div>
+  </div>
+
+  <script>
+    // ====== НАСТРОЙКА SUPABASE ======
+    // 1. Зарегистрируйтесь на https://supabase.com и создайте проект.
+    // 2. В разделе SQL Editor выполните:
+    //
+    //    CREATE TABLE IF NOT EXISTS shopping_items (
+    //      id BIGSERIAL PRIMARY KEY,
+    //      name TEXT NOT NULL,
+    //      done BOOLEAN DEFAULT FALSE,
+    //      created_at TIMESTAMPTZ DEFAULT NOW()
+    //    );
+    //    ALTER TABLE shopping_items ENABLE ROW LEVEL SECURITY;
+    //    DROP POLICY IF EXISTS "Allow all" ON shopping_items;
+    //    CREATE POLICY "Allow all" ON shopping_items
+    //      FOR ALL USING (true) WITH CHECK (true);
+    //
+    // 3. Вставьте сюда Project URL и Publishable key (или anon key) из
+    //    Settings → API Keys (либо из кнопки Connect вверху проекта).
+    const SUPABASE_URL = 'https://appuhqjuysfqltqnevhy.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_9CeT-7ZT9PO7EjhQaUuiXw_fhiM5y-A';
+
+    // ====== ИНИЦИАЛИЗАЦИЯ MAX BRIDGE ======
+    if (window.WebApp && window.WebApp.ready) {
+      window.WebApp.ready();
+    }
+
+    // ====== ПРОСТАЯ ОБЁРТКА НАД SUPABASE REST ======
+    const api = {
+      async getItems() {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/shopping_items?select=*&order=created_at.asc`,
+          {
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+            }
+          }
+        );
+        if (!res.ok) throw new Error('Ошибка загрузки');
+        return res.json();
+      },
+
+      async addItem(name) {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/shopping_items`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify({ name, done: false })
+        });
+        if (!res.ok) throw new Error('Ошибка добавления');
+        return res.json();
+      },
+
+      async updateItem(id, done) {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/shopping_items?id=eq.${id}`,
+          {
+            method: 'PATCH',
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ done })
+          }
+        );
+        if (!res.ok) throw new Error('Ошибка обновления');
+      },
+
+      async deleteItem(id) {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/shopping_items?id=eq.${id}`,
+          {
+            method: 'DELETE',
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+            }
+          }
+        );
+        if (!res.ok) throw new Error('Ошибка удаления');
+      }
+    };
+
+    // ====== СОСТОЯНИЕ ======
+    let items = [];
+    const listEl = document.getElementById('list');
+    const statusEl = document.getElementById('status');
+    const inputEl = document.getElementById('itemInput');
+    const addBtn = document.getElementById('addBtn');
+
+    // ====== ОТРИСОВКА ======
+    function render() {
+      if (items.length === 0) {
+        listEl.innerHTML =
+          '<li class="empty">Список пуст. Добавьте товар 👆</li>';
+        return;
+      }
+
+      listEl.innerHTML = items.map(item => `
+        <li class="${item.done ? 'done' : ''}" data-id="${item.id}">
+          <input type="checkbox" ${item.done ? 'checked' : ''}>
+          <span class="item-text">${escapeHtml(item.name)}</span>
+          <button class="delete-btn" title="Удалить">✕</button>
+        </li>
+      `).join('');
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // ====== ЗАГРУЗКА ======
+    async function load() {
+      try {
+        statusEl.textContent = 'Загрузка...';
+        items = await api.getItems();
+        render();
+        statusEl.textContent = `Товаров: ${items.length}`;
+      } catch (e) {
+        statusEl.textContent = 'Ошибка подключения к серверу';
+        console.error(e);
+      }
+    }
+
+    // ====== ДОБАВЛЕНИЕ ======
+    async function add() {
+      const name = inputEl.value.trim();
+      if (!name) return;
+      inputEl.value = '';
+
+      try {
+        await api.addItem(name);
+        await load();
+      } catch (e) {
+        alert('Не удалось добавить товар');
+      }
+    }
+
+    // ====== ОБРАБОТКА КЛИКОВ ======
+    listEl.addEventListener('click', async (e) => {
+      const li = e.target.closest('li');
+      if (!li || !li.dataset.id) return;
+
+      const id = li.dataset.id;
+
+      // Удаление
+      if (e.target.classList.contains('delete-btn')) {
+        try {
+          await api.deleteItem(id);
+          await load();
+        } catch (err) {
+          alert('Не удалось удалить товар');
+        }
+        return;
+      }
+
+      // Отметка «куплено»
+      if (e.target.type === 'checkbox') {
+        const done = e.target.checked;
+
+        try {
+          await api.updateItem(id, done);
+
+          // Сразу обновляем интерфейс
+          const item = items.find(i => i.id == id);
+          if (item) item.done = done;
+          render();
+        } catch (err) {
+          e.target.checked = !done;
+          alert('Не удалось обновить статус');
+        }
+      }
+    });
+
+    addBtn.addEventListener('click', add);
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') add();
+    });
+
+    // ====== АВТООБНОВЛЕНИЕ ======
+    // Каждые 5 секунд проверяем изменения у других пользователей
+    setInterval(async () => {
+      try {
+        const fresh = await api.getItems();
+        if (JSON.stringify(fresh) !== JSON.stringify(items)) {
+          items = fresh;
+          render();
+        }
+      } catch (e) {
+        // Тихо игнорируем ошибки опроса
+      }
+    }, 5000);
+
+    // ====== СТАРТ ======
+    load();
+  </script>
+</body>
+</html>
