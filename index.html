@@ -429,9 +429,10 @@
   <div class="overlay" id="shareOverlay">
     <div class="modal">
       <h2 id="shareTitle">Какой список?</h2>
-      <p>Выберите, что копировать или отправить.</p>
+      <p>Выберите список для копирования или отправки.</p>
       <div class="modal-actions column">
-        <button class="btn-save" id="shareMine">Свои публичные</button>
+        <button class="btn-save" id="sharePrivate">Приватный</button>
+        <button class="btn-save" id="sharePublic">Общий</button>
         <button class="btn-save" id="shareAll">Весь список</button>
         <button class="btn-cancel" id="shareCancel">Отмена</button>
       </div>
@@ -452,7 +453,7 @@
     </div>
   </div>
 
-  <!-- Подтверждение очистки (обычный пользователь и админ) -->
+  <!-- Подтверждение очистки -->
   <div class="overlay" id="clearConfirmOverlay">
     <div class="modal">
       <h2>Очистить список?</h2>
@@ -479,9 +480,10 @@
 
   <script>
     // ====== НАСТРОЙКА ======
-    const SUPABASE_URL = 'https://appuhqjuysfqltqnevhy.supabase.co';
+        const SUPABASE_URL = 'https://appuhqjuysfqltqnevhy.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_9CeT-7ZT9PO7EjhQaUuiXw_fhiM5y-A';
 
+    // Список MAX ID администраторов (числа)
     const ADMIN_IDS = [6444733
       // 123456789
     ];
@@ -874,7 +876,8 @@
     // ====== КОПИРОВАТЬ / ОТПРАВИТЬ ======
     const shareOverlay = document.getElementById('shareOverlay');
     const shareTitle = document.getElementById('shareTitle');
-    const shareMine = document.getElementById('shareMine');
+    const sharePrivate = document.getElementById('sharePrivate');
+    const sharePublic = document.getElementById('sharePublic');
     const shareAll = document.getElementById('shareAll');
     const shareCancel = document.getElementById('shareCancel');
 
@@ -894,24 +897,19 @@
       shareAction = null;
     });
 
-        function buildShareText(scope) {
-      // scope: 'mine' — свои публичные; 'all' — весь список, видимый мне
+    function buildShareText(scope) {
+      // scope: 'private' | 'public' | 'all'
       const visible = items.filter(isVisibleToMe);
+      const notDone = visible.filter(i => !i.done);
 
-      const sorted = [...visible].sort((a, b) => {
-        if (a.done !== b.done) return a.done ? 1 : -1;
-        const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
-        const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
-        return ta - tb;
-      });
-
-      // Только неотмеченные
-      const notDone = sorted.filter(i => !i.done);
-
-      // Выбор области
-      const chosen = scope === 'mine'
-        ? notDone.filter(i => !i.is_private && Number(i.added_by_id) === Number(currentUserId))
-        : notDone;
+      let chosen;
+      if (scope === 'private') {
+        chosen = notDone.filter(i => i.is_private && Number(i.added_by_id) === Number(currentUserId));
+      } else if (scope === 'public') {
+        chosen = notDone.filter(i => !i.is_private);
+      } else {
+        chosen = notDone;
+      }
 
       if (chosen.length === 0) return null;
 
@@ -934,7 +932,6 @@
         }
       } catch (e) {}
 
-      // Резервный способ для WebView
       try {
         const ta = document.createElement('textarea');
         ta.value = text;
@@ -972,7 +969,6 @@
         return;
       }
 
-      // Отправка: копируем и открываем выбор чата в MAX
       toast('Список скопирован. Выберите чат в MAX');
 
       if (webApp) {
@@ -983,8 +979,6 @@
             webApp.openChatsList();
           } else if (webApp.shareContent) {
             webApp.shareContent({ text });
-          } else if (webApp.openLink) {
-            // fallback: ничего не делаем, пользователь сам вставит в чат
           }
         } catch (e) {
           console.error(e);
@@ -992,7 +986,8 @@
       }
     }
 
-    shareMine.addEventListener('click', () => performShare('mine'));
+    sharePrivate.addEventListener('click', () => performShare('private'));
+    sharePublic.addEventListener('click', () => performShare('public'));
     shareAll.addEventListener('click', () => performShare('all'));
 
     // ====== РЕДАКТИРОВАНИЕ ======
