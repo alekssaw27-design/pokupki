@@ -112,22 +112,7 @@
 
   <script>
     // ====== НАСТРОЙКА SUPABASE ======
-    // 1. Зарегистрируйтесь на https://supabase.com и создайте проект.
-    // 2. В разделе SQL Editor выполните:
-    //
-    //    CREATE TABLE IF NOT EXISTS shopping_items (
-    //      id BIGSERIAL PRIMARY KEY,
-    //      name TEXT NOT NULL,
-    //      done BOOLEAN DEFAULT FALSE,
-    //      created_at TIMESTAMPTZ DEFAULT NOW()
-    //    );
-    //    ALTER TABLE shopping_items ENABLE ROW LEVEL SECURITY;
-    //    DROP POLICY IF EXISTS "Allow all" ON shopping_items;
-    //    CREATE POLICY "Allow all" ON shopping_items
-    //      FOR ALL USING (true) WITH CHECK (true);
-    //
-    // 3. Вставьте сюда Project URL и Publishable key (или anon key) из
-    //    Settings → API Keys (либо из кнопки Connect вверху проекта).
+    // Вставьте сюда Project URL и Publishable key из Supabase
     const SUPABASE_URL = 'https://appuhqjuysfqltqnevhy.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_9CeT-7ZT9PO7EjhQaUuiXw_fhiM5y-A';
 
@@ -139,12 +124,13 @@
     // ====== ПРОСТАЯ ОБЁРТКА НАД SUPABASE REST ======
     const api = {
       async getItems() {
+      async getItems() 
         const res = await fetch(
           `${SUPABASE_URL}/rest/v1/shopping_items?select=*&order=created_at.asc`,
           {
             headers: {
               'apikey': SUPABASE_ANON_KEY,
-              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+              'Accept': 'application/json'
             }
           }
         );
@@ -157,14 +143,12 @@
           method: 'POST',
           headers: {
             'apikey': SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
             'Content-Type': 'application/json',
-            'Prefer': 'return=representation'
+            'Prefer': 'return=minimal'
           },
           body: JSON.stringify({ name, done: false })
         });
         if (!res.ok) throw new Error('Ошибка добавления');
-        return res.json();
       },
 
       async updateItem(id, done) {
@@ -174,8 +158,8 @@
             method: 'PATCH',
             headers: {
               'apikey': SUPABASE_ANON_KEY,
-              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-              'Content-Type': 'application/json'
+              'Content-Type': 'application/json',
+              'Prefer': 'return=minimal'
             },
             body: JSON.stringify({ done })
           }
@@ -189,8 +173,7 @@
           {
             method: 'DELETE',
             headers: {
-              'apikey': SUPABASE_ANON_KEY,
-              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+              'apikey': SUPABASE_ANON_KEY
             }
           }
         );
@@ -252,6 +235,7 @@
         await load();
       } catch (e) {
         alert('Не удалось добавить товар');
+        console.error(e);
       }
     }
 
@@ -269,6 +253,7 @@
           await load();
         } catch (err) {
           alert('Не удалось удалить товар');
+          console.error(err);
         }
         return;
       }
@@ -287,6 +272,7 @@
         } catch (err) {
           e.target.checked = !done;
           alert('Не удалось обновить статус');
+          console.error(err);
         }
       }
     });
@@ -314,4 +300,4 @@
     load();
   </script>
 </body>
-</html>
+</html>ё
