@@ -202,17 +202,11 @@
       width: 100%;
     }
 
-    .share-row {
-      display: flex;
-      gap: 8px;
+    .send-btn {
       width: 100%;
-    }
-
-    .share-row button {
-      flex: 1 1 0;
-      padding: 12px 10px;
+      padding: 13px 14px;
       border-radius: 12px;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 600;
       cursor: pointer;
       border: 1px solid rgba(0, 200, 150, 0.35);
@@ -220,7 +214,7 @@
       color: #7cf0c8;
     }
 
-    .share-row button:active { opacity: 0.8; }
+    .send-btn:active { opacity: 0.8; }
 
     .clear-all-btn, .history-btn {
       width: 100%;
@@ -364,7 +358,6 @@
       .container { padding: 14px 12px; }
       h1 { font-size: 18px; }
       .add-form button { padding: 12px 12px; font-size: 14px; }
-      .share-row button { font-size: 13px; padding: 11px 8px; }
     }
   </style>
 </head>
@@ -386,10 +379,7 @@
     <ul class="list" id="list"></ul>
 
     <div class="footer">
-      <div class="share-row">
-        <button id="copyBtn">📋 Копировать</button>
-        <button id="sendBtn">📤 Отправить</button>
-      </div>
+      <button class="send-btn" id="sendBtn">📤 Сохранить и отправить</button>
       <button class="history-btn" id="historyBtn" style="display:none;">История посещений</button>
       <button class="clear-all-btn" id="clearAllBtn" disabled>Очистить всё</button>
       <div class="status" id="status">Загрузка...</div>
@@ -425,11 +415,11 @@
     </div>
   </div>
 
-  <!-- Выбор списка для копирования/отправки -->
+  <!-- Выбор списка для сохранения и отправки -->
   <div class="overlay" id="shareOverlay">
     <div class="modal">
-      <h2 id="shareTitle">Какой список?</h2>
-      <p>Выберите список для копирования или отправки.</p>
+      <h2 id="shareTitle">Какой список отправить?</h2>
+      <p>Выберите список для сохранения и отправки.</p>
       <div class="modal-actions column">
         <button class="btn-save" id="sharePrivate">Приватный</button>
         <button class="btn-save" id="sharePublic">Общий</button>
@@ -480,7 +470,7 @@
 
   <script>
     // ====== НАСТРОЙКА ======
-        const SUPABASE_URL = 'https://appuhqjuysfqltqnevhy.supabase.co';
+       const SUPABASE_URL = 'https://appuhqjuysfqltqnevhy.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_9CeT-7ZT9PO7EjhQaUuiXw_fhiM5y-A';
 
     // Список MAX ID администраторов (числа)
@@ -515,7 +505,6 @@
     const privateCheck = document.getElementById('privateCheck');
     const clearAllBtn = document.getElementById('clearAllBtn');
     const historyBtn = document.getElementById('historyBtn');
-    const copyBtn = document.getElementById('copyBtn');
     const sendBtn = document.getElementById('sendBtn');
 
     const toastEl = document.getElementById('toast');
@@ -873,7 +862,7 @@
       clearOverlay.classList.remove('show');
     });
 
-    // ====== КОПИРОВАТЬ / ОТПРАВИТЬ ======
+    // ====== СОХРАНИТЬ И ОТПРАВИТЬ ======
     const shareOverlay = document.getElementById('shareOverlay');
     const shareTitle = document.getElementById('shareTitle');
     const sharePrivate = document.getElementById('sharePrivate');
@@ -881,33 +870,32 @@
     const shareAll = document.getElementById('shareAll');
     const shareCancel = document.getElementById('shareCancel');
 
-    let shareAction = null; // 'copy' | 'send'
-
-    function openShare(action) {
-      shareAction = action;
-      shareTitle.textContent = action === 'send' ? 'Отправить какой список?' : 'Копировать какой список?';
+    sendBtn.addEventListener('click', () => {
       shareOverlay.classList.add('show');
-    }
-
-    copyBtn.addEventListener('click', () => openShare('copy'));
-    sendBtn.addEventListener('click', () => openShare('send'));
+    });
 
     shareCancel.addEventListener('click', () => {
       shareOverlay.classList.remove('show');
-      shareAction = null;
     });
 
-    function buildShareText(scope) {
+        function buildShareText(scope) {
       // scope: 'private' | 'public' | 'all'
       const visible = items.filter(isVisibleToMe);
       const notDone = visible.filter(i => !i.done);
 
-      let chosen;
+      let chosen = [];
+
       if (scope === 'private') {
-        chosen = notDone.filter(i => i.is_private && Number(i.added_by_id) === Number(currentUserId));
+        // Только приватные товары текущего пользователя
+        chosen = notDone.filter(i =>
+          i.is_private === true &&
+          Number(i.added_by_id) === Number(currentUserId)
+        );
       } else if (scope === 'public') {
-        chosen = notDone.filter(i => !i.is_private);
+        // Только публичные товары
+        chosen = notDone.filter(i => i.is_private === false);
       } else {
+        // Весь список: всё видимое, что не отмечено
         chosen = notDone;
       }
 
@@ -917,13 +905,13 @@
       lines.push('Список для покупок');
       lines.push('Дата копирования: ' + formatNow());
       lines.push('');
+
       chosen.forEach(item => {
         lines.push('- ' + item.name);
       });
 
       return lines.join('\n');
     }
-
     async function copyText(text) {
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -948,9 +936,7 @@
     }
 
     async function performShare(scope) {
-      const action = shareAction;
       shareOverlay.classList.remove('show');
-      shareAction = null;
 
       const text = buildShareText(scope);
       if (!text) {
@@ -961,11 +947,6 @@
       const ok = await copyText(text);
       if (!ok) {
         toast('Не удалось скопировать');
-        return;
-      }
-
-      if (action === 'copy') {
-        toast('Список скопирован');
         return;
       }
 
