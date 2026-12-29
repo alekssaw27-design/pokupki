@@ -53,12 +53,19 @@
 
     .add-form {
       display: flex;
+      flex-direction: column;
       gap: 8px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       width: 100%;
     }
 
-    .add-form input {
+    .add-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .add-form input[type="text"] {
       flex: 1 1 auto;
       min-width: 0;
       padding: 13px 14px;
@@ -70,8 +77,8 @@
       outline: none;
     }
 
-    .add-form input::placeholder { color: #8b95ad; }
-    .add-form input:focus { border-color: #2f8fff; box-shadow: 0 0 0 3px rgba(47, 143, 255, 0.18); }
+    .add-form input[type="text"]::placeholder { color: #8b95ad; }
+    .add-form input[type="text"]:focus { border-color: #2f8fff; box-shadow: 0 0 0 3px rgba(47, 143, 255, 0.18); }
 
     .add-form button {
       flex: 0 0 auto;
@@ -87,6 +94,22 @@
     }
 
     .add-form button:active { transform: scale(0.97); opacity: 0.85; }
+
+    .private-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: #c7d2ff;
+      padding: 2px 4px;
+    }
+
+    .private-toggle input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #a855f7;
+      cursor: pointer;
+    }
 
     .list { list-style: none; width: 100%; }
 
@@ -104,6 +127,15 @@
     }
 
     .list li:last-child { border-bottom: none; }
+
+    .list li.private {
+      background: rgba(168, 85, 247, 0.10);
+      border-left: 3px solid #a855f7;
+      border-radius: 8px;
+      padding-left: 10px;
+      margin: 4px 0;
+      border-bottom: none;
+    }
 
     .list li.done .item-text {
       text-decoration: line-through;
@@ -126,6 +158,13 @@
       color: #eef2ff;
       line-height: 1.3;
       padding: 2px 0;
+    }
+
+    .private-badge {
+      display: inline-block;
+      font-size: 12px;
+      color: #d8b4fe;
+      margin-right: 6px;
     }
 
     .item-meta {
@@ -254,6 +293,7 @@
       display: flex;
       gap: 8px;
       justify-content: flex-end;
+      flex-wrap: wrap;
     }
     .modal-actions button {
       padding: 10px 14px;
@@ -265,6 +305,7 @@
     }
     .btn-save { background: #2f8fff; color: #fff; }
     .btn-cancel { background: rgba(255,255,255,0.08); color: #c7d2ff; }
+    .btn-danger { background: rgba(255, 92, 92, 0.9); color: #fff; }
 
     .history-list {
       overflow-y: auto;
@@ -303,8 +344,14 @@
     <h1>🛒 Список покупок</h1>
 
     <div class="add-form">
-      <input type="text" id="itemInput" placeholder="Название товара..." autocomplete="off" maxlength="200">
-      <button id="addBtn">Добавить</button>
+      <div class="add-row">
+        <input type="text" id="itemInput" placeholder="Название товара..." autocomplete="off" maxlength="200">
+        <button id="addBtn">Добавить</button>
+      </div>
+      <label class="private-toggle">
+        <input type="checkbox" id="privateCheck">
+        <span>🔒 Приватный — виден только мне</span>
+      </label>
     </div>
 
     <ul class="list" id="list"></ul>
@@ -321,6 +368,7 @@
     <p>Это приложение работает только внутри MAX.<br>Откройте его через бота в MAX.</p>
   </div>
 
+  <!-- Модалка редактирования -->
   <div class="overlay" id="editOverlay">
     <div class="modal">
       <h2>Редактировать товар</h2>
@@ -332,6 +380,23 @@
     </div>
   </div>
 
+  <!-- Модалка выбора очистки для админа -->
+  <div class="overlay" id="clearOverlay">
+    <div class="modal">
+      <h2>Что удалить?</h2>
+      <p style="font-size:14px;color:#8b95ad;margin-bottom:14px;">
+        Приватные товары других пользователей не удаляются.
+      </p>
+      <div class="modal-actions" style="justify-content:stretch;flex-direction:column;">
+        <button class="btn-cancel" id="clearMine" style="width:100%;">Только свои (приватные)</button>
+        <button class="btn-danger" id="clearPublic" style="width:100%;">Только публичные</button>
+        <button class="btn-danger" id="clearBoth" style="width:100%;">Свои и публичные</button>
+        <button class="btn-cancel" id="clearCancel" style="width:100%;">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- История посещений -->
   <div class="overlay" id="historyOverlay">
     <div class="modal">
       <h2>История посещений</h2>
@@ -351,7 +416,6 @@
 
     // Список MAX ID администраторов (числа)
     const ADMIN_IDS = [6444733
-      // Вставьте сюда ваш MAX user id, например:
       // 123456789
     ];
 
@@ -361,7 +425,6 @@
       try { webApp.ready(); } catch (e) {}
     }
 
-    // Проверяем, открыто ли внутри MAX
     const isMax = !!(webApp && webApp.initDataUnsafe && webApp.initDataUnsafe.user);
     const currentUser = isMax ? webApp.initDataUnsafe.user : null;
     const currentUserId = currentUser ? Number(currentUser.id) : null;
@@ -373,13 +436,14 @@
 
     const isAdmin = currentUserId && ADMIN_IDS.includes(currentUserId);
 
-    // ====== ИНИЦИАЛИЗАЦИЯ UI ======
+    // ====== ЭЛЕМЕНТЫ ======
     const appContainer = document.getElementById('appContainer');
     const notMaxEl = document.getElementById('notMax');
     const listEl = document.getElementById('list');
     const statusEl = document.getElementById('status');
     const inputEl = document.getElementById('itemInput');
     const addBtn = document.getElementById('addBtn');
+    const privateCheck = document.getElementById('privateCheck');
     const clearAllBtn = document.getElementById('clearAllBtn');
     const historyBtn = document.getElementById('historyBtn');
 
@@ -415,7 +479,7 @@
         return res.json();
       },
 
-      async addItem(name) {
+      async addItem(name, isPrivate) {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/shopping_items`, {
           method: 'POST',
           headers: {
@@ -428,7 +492,8 @@
             done: false,
             added_by_id: currentUserId,
             added_by_name: currentUserName,
-            added_at: new Date().toISOString()
+            added_at: new Date().toISOString(),
+            is_private: !!isPrivate
           })
         });
         if (!res.ok) throw new Error('Ошибка добавления');
@@ -477,9 +542,10 @@
         if (!res.ok) throw new Error('Ошибка удаления');
       },
 
-      async clearAll() {
+      // Удаление по произвольному PostgREST-фильтру
+      async clearByFilter(filter) {
         const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/shopping_items?id=gt.0`,
+          `${SUPABASE_URL}/rest/v1/shopping_items?${filter}`,
           {
             method: 'DELETE',
             headers: { 'apikey': SUPABASE_ANON_KEY }
@@ -526,7 +592,7 @@
     let longPressTimer = null;
     let longPressTargetId = null;
 
-    // ====== ФОРМАТИРОВАНИЕ ДАТЫ ======
+    // ====== ФОРМАТ ДАТЫ ======
     function formatDateTime(iso) {
       if (!iso) return '';
       const d = new Date(iso);
@@ -535,44 +601,52 @@
       return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
+    // ====== ФИЛЬТРАЦИЯ ПРИВАТНЫХ ======
+    function isVisibleToMe(item) {
+      if (!item.is_private) return true;
+      return Number(item.added_by_id) === Number(currentUserId);
+    }
+
     // ====== ОТРИСОВКА ======
-    // ====== ОТРИСОВКА ======
-function render() {
-  clearAllBtn.disabled = items.length === 0;
+    function render() {
+      const visible = items.filter(isVisibleToMe);
+      clearAllBtn.disabled = visible.length === 0;
 
-  if (items.length === 0) {
-    listEl.innerHTML =
-      '<li class="empty">Список пуст. Добавьте товар 👆</li>';
-    return;
-  }
+      if (visible.length === 0) {
+        listEl.innerHTML =
+          '<li class="empty">Список пуст. Добавьте товар 👆</li>';
+        return;
+      }
 
-  // Сортировка: сначала неотмеченные, затем отмеченные.
-  // Внутри группы — по дате добавления (created_at), если она есть.
-  const sorted = [...items].sort((a, b) => {
-    if (a.done !== b.done) return a.done ? 1 : -1;
-    const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
-    const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
-    return ta - tb;
-  });
+      const sorted = [...visible].sort((a, b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return ta - tb;
+      });
 
-  listEl.innerHTML = sorted.map(item => {
-    const metaParts = [];
-    if (item.added_by_name) metaParts.push(item.added_by_name);
-    if (item.added_at) metaParts.push(formatDateTime(item.added_at));
-    const meta = metaParts.join(' · ');
+      listEl.innerHTML = sorted.map(item => {
+        const metaParts = [];
+        if (item.added_by_name) metaParts.push(item.added_by_name);
+        if (item.added_at) metaParts.push(formatDateTime(item.added_at));
+        const meta = metaParts.join(' · ');
 
-    return `
-      <li class="${item.done ? 'done' : ''}" data-id="${item.id}">
-        <input type="checkbox" ${item.done ? 'checked' : ''}>
-        <div class="item-main">
-          <div class="item-text">${escapeHtml(item.name)}</div>
-          ${meta ? `<div class="item-meta">${escapeHtml(meta)}</div>` : ''}
-        </div>
-        <button class="delete-btn" title="Удалить" aria-label="Удалить">✕</button>
-      </li>
-    `;
-  }).join('');
-}
+        const privClass = item.is_private ? ' private' : '';
+        const privBadge = item.is_private ? '<span class="private-badge">🔒</span>' : '';
+
+        return `
+          <li class="${item.done ? 'done' : ''}${privClass}" data-id="${item.id}">
+            <input type="checkbox" ${item.done ? 'checked' : ''}>
+            <div class="item-main">
+              <div class="item-text">${privBadge}${escapeHtml(item.name)}</div>
+              ${meta ? `<div class="item-meta">${escapeHtml(meta)}</div>` : ''}
+            </div>
+            <button class="delete-btn" title="Удалить" aria-label="Удалить">✕</button>
+          </li>
+        `;
+      }).join('');
+    }
+
     function escapeHtml(text) {
       const div = document.createElement('div');
       div.textContent = text == null ? '' : String(text);
@@ -585,7 +659,7 @@ function render() {
         statusEl.textContent = 'Загрузка...';
         items = await api.getItems();
         render();
-        statusEl.textContent = `Товаров: ${items.length}`;
+        statusEl.textContent = `Товаров: ${items.filter(isVisibleToMe).length}`;
       } catch (e) {
         statusEl.textContent = 'Ошибка подключения к серверу';
         console.error(e);
@@ -600,10 +674,13 @@ function render() {
         toast('Слишком длинное название');
         return;
       }
+      const isPrivate = privateCheck.checked;
+
       inputEl.value = '';
+      privateCheck.checked = false;
 
       try {
-        await api.addItem(name);
+        await api.addItem(name, isPrivate);
         await load();
       } catch (e) {
         toast('Не удалось добавить товар');
@@ -612,18 +689,58 @@ function render() {
     }
 
     // ====== ОЧИСТКА ======
-    async function clearAll() {
-      if (items.length === 0) return;
-      if (!confirm('Удалить все товары из списка?')) return;
+    const clearOverlay = document.getElementById('clearOverlay');
+    const clearMine = document.getElementById('clearMine');
+    const clearPublic = document.getElementById('clearPublic');
+    const clearBoth = document.getElementById('clearBoth');
+    const clearCancel = document.getElementById('clearCancel');
 
+    // Фильтры для удаления:
+    // свои приватные — added_by_id = me AND is_private = true
+    // публичные — is_private = false
+    // свои и публичные — (is_private = false) OR (added_by_id = me AND is_private = true)
+    const filterMine = `added_by_id=eq.${currentUserId}&is_private=eq.true`;
+    const filterPublic = `is_private=eq.false`;
+    const filterBoth = `or=(is_private.eq.false,and(is_private.eq.true,added_by_id.eq.${currentUserId}))`;
+
+    async function doClear(filter) {
       try {
-        await api.clearAll();
+        await api.clearByFilter(filter);
+        clearOverlay.classList.remove('show');
         await load();
+        toast('Список очищен');
       } catch (e) {
         toast('Не удалось очистить список');
         console.error(e);
       }
     }
+
+    clearAllBtn.addEventListener('click', () => {
+      if (items.filter(isVisibleToMe).length === 0) return;
+
+      if (isAdmin) {
+        // Админу — выбор, что удалять
+        clearOverlay.classList.add('show');
+        return;
+      }
+
+      // Обычный пользователь — только свои приватные
+      if (!confirm('Удалить все ваши приватные товары?')) return;
+      doClear(filterMine);
+    });
+
+    clearMine.addEventListener('click', () => doClear(filterMine));
+    clearPublic.addEventListener('click', () => {
+      if (!confirm('Удалить все публичные товары?')) return;
+      doClear(filterPublic);
+    });
+    clearBoth.addEventListener('click', () => {
+      if (!confirm('Удалить свои приватные и все публичные товары?')) return;
+      doClear(filterBoth);
+    });
+    clearCancel.addEventListener('click', () => {
+      clearOverlay.classList.remove('show');
+    });
 
     // ====== РЕДАКТИРОВАНИЕ ======
     const editOverlay = document.getElementById('editOverlay');
@@ -685,7 +802,7 @@ function render() {
     listEl.addEventListener('pointercancel', cancelLongPress);
     listEl.addEventListener('pointerleave', cancelLongPress);
 
-    // ====== КЛИКИ ПО СПИСКУ ======
+    // ====== КЛИКИ ======
     listEl.addEventListener('click', async (e) => {
       const li = e.target.closest('li');
       if (!li || !li.dataset.id) return;
@@ -721,12 +838,11 @@ function render() {
     });
 
     addBtn.addEventListener('click', add);
-    clearAllBtn.addEventListener('click', clearAll);
     inputEl.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') add();
     });
 
-    // ====== ИСТОРИЯ ПОСЕЩЕНИЙ (АДМИН) ======
+    // ====== ИСТОРИЯ ПОСЕЩЕНИЙ ======
     const historyOverlay = document.getElementById('historyOverlay');
     const historyList = document.getElementById('historyList');
     const historyClose = document.getElementById('historyClose');
@@ -764,7 +880,7 @@ function render() {
         if (JSON.stringify(fresh) !== JSON.stringify(items)) {
           items = fresh;
           render();
-          statusEl.textContent = `Товаров: ${items.length}`;
+          statusEl.textContent = `Товаров: ${items.filter(isVisibleToMe).length}`;
         }
       } catch (e) {}
     }, 5000);
