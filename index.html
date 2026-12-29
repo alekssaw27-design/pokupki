@@ -88,20 +88,19 @@
 
     .add-form button:active { transform: scale(0.97); opacity: 0.85; }
 
-    .list {
-      list-style: none;
-      width: 100%;
-    }
+    .list { list-style: none; width: 100%; }
 
     .list li {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 10px;
       padding: 12px 8px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       font-size: 16px;
       width: 100%;
       overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
     }
 
     .list li:last-child { border-bottom: none; }
@@ -117,14 +116,24 @@
       accent-color: #2f8fff;
       cursor: pointer;
       flex-shrink: 0;
+      margin-top: 2px;
     }
 
+    .item-main { flex: 1 1 auto; min-width: 0; }
+
     .item-text {
-      flex: 1 1 auto;
-      min-width: 0;
       word-break: break-word;
       color: #eef2ff;
       line-height: 1.3;
+      padding: 2px 0;
+    }
+
+    .item-meta {
+      font-size: 11px;
+      line-height: 1.2;
+      color: #6d7791;
+      margin-top: 3px;
+      word-break: break-word;
     }
 
     .delete-btn {
@@ -154,25 +163,132 @@
       width: 100%;
     }
 
-    .clear-all-btn {
+    .clear-all-btn, .history-btn {
       width: 100%;
       padding: 12px 14px;
-      background: rgba(255, 92, 92, 0.12);
-      color: #ff8080;
-      border: 1px solid rgba(255, 92, 92, 0.35);
+      background: rgba(255, 255, 255, 0.06);
+      color: #c7d2ff;
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 12px;
       font-size: 15px;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .clear-all-btn:active { background: rgba(255, 92, 92, 0.22); }
+    .history-btn {
+      background: rgba(47, 143, 255, 0.12);
+      color: #8fbaff;
+      border-color: rgba(47, 143, 255, 0.35);
+    }
+
+    .clear-all-btn {
+      background: rgba(255, 92, 92, 0.12);
+      color: #ff8080;
+      border-color: rgba(255, 92, 92, 0.35);
+    }
+
+    .clear-all-btn:active, .history-btn:active { opacity: 0.8; }
     .clear-all-btn:disabled { opacity: 0.4; cursor: default; }
 
     .status {
       text-align: center;
       font-size: 12px;
       color: #8b95ad;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      background: rgba(30, 36, 58, 0.95);
+      color: #eef2ff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 900;
+    }
+    .overlay.show { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: #171d33;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 16px;
+      color: #eef2ff;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal h2 { font-size: 17px; margin-bottom: 12px; }
+    .modal input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 16px;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .modal-actions button {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-save { background: #2f8fff; color: #fff; }
+    .btn-cancel { background: rgba(255,255,255,0.08); color: #c7d2ff; }
+
+    .history-list {
+      overflow-y: auto;
+      font-size: 14px;
+      max-height: 55vh;
+    }
+    .history-row {
+      padding: 8px 4px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .history-row:last-child { border-bottom: none; }
+    .history-name { color: #c7d2ff; }
+    .history-time { color: #8b95ad; font-size: 12px; }
+
+    .not-max {
+      text-align: center;
+      padding: 40px 20px;
+      color: #c7d2ff;
+      font-size: 16px;
+      line-height: 1.5;
     }
 
     @media (max-width: 360px) {
@@ -183,34 +299,107 @@
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="container" id="appContainer" style="display:none;">
     <h1>🛒 Список покупок</h1>
 
     <div class="add-form">
-      <input type="text" id="itemInput" placeholder="Название товара..." autocomplete="off">
+      <input type="text" id="itemInput" placeholder="Название товара..." autocomplete="off" maxlength="200">
       <button id="addBtn">Добавить</button>
     </div>
 
     <ul class="list" id="list"></ul>
 
     <div class="footer">
+      <button class="history-btn" id="historyBtn" style="display:none;">История посещений</button>
       <button class="clear-all-btn" id="clearAllBtn" disabled>Очистить всё</button>
       <div class="status" id="status">Загрузка...</div>
     </div>
   </div>
 
+  <div class="container not-max" id="notMax" style="display:none;">
+    <h1>🛒 Список покупок</h1>
+    <p>Это приложение работает только внутри MAX.<br>Откройте его через бота в MAX.</p>
+  </div>
+
+  <div class="overlay" id="editOverlay">
+    <div class="modal">
+      <h2>Редактировать товар</h2>
+      <input type="text" id="editInput" maxlength="200">
+      <div class="modal-actions">
+        <button class="btn-cancel" id="editCancel">Отмена</button>
+        <button class="btn-save" id="editSave">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="historyOverlay">
+    <div class="modal">
+      <h2>История посещений</h2>
+      <div class="history-list" id="historyList"></div>
+      <div class="modal-actions" style="margin-top:12px;">
+        <button class="btn-cancel" id="historyClose">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
   <script>
-    // ====== НАСТРОЙКА SUPABASE ======
-    // ВАЖНО: правильный адрес проекта — appuhgjuysfqltqnevhy (g, а не q)
-    const SUPABASE_URL = 'https://appuhqjuysfqltqnevhy.supabase.co';
+    // ====== НАСТРОЙКА ======
+    const SUPABASE_URL = 'https://appuhgjuysfqltqnevhy.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_9CeT-7ZT9PO7EjhQaUuiXw_fhiM5y-A';
 
-    // ====== ИНИЦИАЛИЗАЦИЯ MAX BRIDGE ======
-    if (window.WebApp && window.WebApp.ready) {
-      window.WebApp.ready();
+    // Список MAX ID администраторов (числа)
+    const ADMIN_IDS = [6444733
+      // Вставьте сюда ваш MAX user id, например:
+      // 123456789
+    ];
+
+    // ====== MAX BRIDGE ======
+    const webApp = window.WebApp || null;
+    if (webApp && webApp.ready) {
+      try { webApp.ready(); } catch (e) {}
     }
 
-    // ====== ОБЁРТКА НАД SUPABASE REST ======
+    // Проверяем, открыто ли внутри MAX
+    const isMax = !!(webApp && webApp.initDataUnsafe && webApp.initDataUnsafe.user);
+    const currentUser = isMax ? webApp.initDataUnsafe.user : null;
+    const currentUserId = currentUser ? Number(currentUser.id) : null;
+    const currentUserName = currentUser
+      ? (currentUser.username
+          ? '@' + currentUser.username
+          : [currentUser.first_name, currentUser.last_name].filter(Boolean).join(' '))
+      : 'Неизвестный';
+
+    const isAdmin = currentUserId && ADMIN_IDS.includes(currentUserId);
+
+    // ====== ИНИЦИАЛИЗАЦИЯ UI ======
+    const appContainer = document.getElementById('appContainer');
+    const notMaxEl = document.getElementById('notMax');
+    const listEl = document.getElementById('list');
+    const statusEl = document.getElementById('status');
+    const inputEl = document.getElementById('itemInput');
+    const addBtn = document.getElementById('addBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    const historyBtn = document.getElementById('historyBtn');
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    if (!isMax) {
+      notMaxEl.style.display = 'block';
+    } else {
+      appContainer.style.display = 'block';
+      if (isAdmin) historyBtn.style.display = 'block';
+    }
+
+    // ====== ОБЁРТКА SUPABASE REST ======
     const api = {
       async getItems() {
         const res = await fetch(
@@ -234,7 +423,13 @@
             'Content-Type': 'application/json',
             'Prefer': 'return=minimal'
           },
-          body: JSON.stringify({ name, done: false })
+          body: JSON.stringify({
+            name,
+            done: false,
+            added_by_id: currentUserId,
+            added_by_name: currentUserName,
+            added_at: new Date().toISOString()
+          })
         });
         if (!res.ok) throw new Error('Ошибка добавления');
       },
@@ -253,6 +448,22 @@
           }
         );
         if (!res.ok) throw new Error('Ошибка обновления');
+      },
+
+      async updateItemName(id, name) {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/shopping_items?id=eq.${id}`,
+          {
+            method: 'PATCH',
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Content-Type': 'application/json',
+              'Prefer': 'return=minimal'
+            },
+            body: JSON.stringify({ name })
+          }
+        );
+        if (!res.ok) throw new Error('Ошибка переименования');
       },
 
       async deleteItem(id) {
@@ -275,39 +486,96 @@
           }
         );
         if (!res.ok) throw new Error('Ошибка очистки');
+      },
+
+      async logVisit() {
+        if (!currentUserId) return;
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/visits`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=minimal'
+          },
+          body: JSON.stringify({
+            user_id: currentUserId,
+            user_name: currentUserName,
+            visited_at: new Date().toISOString()
+          })
+        });
+        if (!res.ok) throw new Error('Ошибка записи визита');
+      },
+
+      async getVisits() {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/visits?select=*&order=visited_at.desc&limit=200`,
+          {
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Accept': 'application/json'
+            }
+          }
+        );
+        if (!res.ok) throw new Error('Ошибка загрузки истории');
+        return res.json();
       }
     };
 
     // ====== СОСТОЯНИЕ ======
     let items = [];
-    const listEl = document.getElementById('list');
-    const statusEl = document.getElementById('status');
-    const inputEl = document.getElementById('itemInput');
-    const addBtn = document.getElementById('addBtn');
-    const clearAllBtn = document.getElementById('clearAllBtn');
+    let longPressTimer = null;
+    let longPressTargetId = null;
 
-    // ====== ОТРИСОВКА ======
-    function render() {
-      clearAllBtn.disabled = items.length === 0;
-
-      if (items.length === 0) {
-        listEl.innerHTML =
-          '<li class="empty">Список пуст. Добавьте товар 👆</li>';
-        return;
-      }
-
-      listEl.innerHTML = items.map(item => `
-        <li class="${item.done ? 'done' : ''}" data-id="${item.id}">
-          <input type="checkbox" ${item.done ? 'checked' : ''}>
-          <span class="item-text">${escapeHtml(item.name)}</span>
-          <button class="delete-btn" title="Удалить">✕</button>
-        </li>
-      `).join('');
+    // ====== ФОРМАТИРОВАНИЕ ДАТЫ ======
+    function formatDateTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d)) return '';
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
+    // ====== ОТРИСОВКА ======
+    // ====== ОТРИСОВКА ======
+function render() {
+  clearAllBtn.disabled = items.length === 0;
+
+  if (items.length === 0) {
+    listEl.innerHTML =
+      '<li class="empty">Список пуст. Добавьте товар 👆</li>';
+    return;
+  }
+
+  // Сортировка: сначала неотмеченные, затем отмеченные.
+  // Внутри группы — по дате добавления (created_at), если она есть.
+  const sorted = [...items].sort((a, b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+    const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+    return ta - tb;
+  });
+
+  listEl.innerHTML = sorted.map(item => {
+    const metaParts = [];
+    if (item.added_by_name) metaParts.push(item.added_by_name);
+    if (item.added_at) metaParts.push(formatDateTime(item.added_at));
+    const meta = metaParts.join(' · ');
+
+    return `
+      <li class="${item.done ? 'done' : ''}" data-id="${item.id}">
+        <input type="checkbox" ${item.done ? 'checked' : ''}>
+        <div class="item-main">
+          <div class="item-text">${escapeHtml(item.name)}</div>
+          ${meta ? `<div class="item-meta">${escapeHtml(meta)}</div>` : ''}
+        </div>
+        <button class="delete-btn" title="Удалить" aria-label="Удалить">✕</button>
+      </li>
+    `;
+  }).join('');
+}
     function escapeHtml(text) {
       const div = document.createElement('div');
-      div.textContent = text;
+      div.textContent = text == null ? '' : String(text);
       return div.innerHTML;
     }
 
@@ -328,18 +596,22 @@
     async function add() {
       const name = inputEl.value.trim();
       if (!name) return;
+      if (name.length > 200) {
+        toast('Слишком длинное название');
+        return;
+      }
       inputEl.value = '';
 
       try {
         await api.addItem(name);
         await load();
       } catch (e) {
-        alert('Не удалось добавить товар');
+        toast('Не удалось добавить товар');
         console.error(e);
       }
     }
 
-    // ====== ОЧИСТКА ВСЕГО ======
+    // ====== ОЧИСТКА ======
     async function clearAll() {
       if (items.length === 0) return;
       if (!confirm('Удалить все товары из списка?')) return;
@@ -348,10 +620,70 @@
         await api.clearAll();
         await load();
       } catch (e) {
-        alert('Не удалось очистить список');
+        toast('Не удалось очистить список');
         console.error(e);
       }
     }
+
+    // ====== РЕДАКТИРОВАНИЕ ======
+    const editOverlay = document.getElementById('editOverlay');
+    const editInput = document.getElementById('editInput');
+    const editCancel = document.getElementById('editCancel');
+    const editSave = document.getElementById('editSave');
+
+    function openEdit(id, currentName) {
+      longPressTargetId = id;
+      editInput.value = currentName || '';
+      editOverlay.classList.add('show');
+      setTimeout(() => editInput.focus(), 50);
+    }
+
+    editCancel.addEventListener('click', () => {
+      editOverlay.classList.remove('show');
+      longPressTargetId = null;
+    });
+
+    editSave.addEventListener('click', async () => {
+      const newName = editInput.value.trim();
+      if (!newName || !longPressTargetId) return;
+
+      try {
+        await api.updateItemName(longPressTargetId, newName);
+        editOverlay.classList.remove('show');
+        longPressTargetId = null;
+        await load();
+      } catch (e) {
+        toast('Не удалось сохранить');
+        console.error(e);
+      }
+    });
+
+    // ====== ДОЛГОЕ НАЖАТИЕ ======
+    function startLongPress(e) {
+      const li = e.target.closest('li');
+      if (!li || !li.dataset.id) return;
+      if (e.target.type === 'checkbox' || e.target.classList.contains('delete-btn')) return;
+
+      const id = li.dataset.id;
+      const item = items.find(i => String(i.id) === String(id));
+      if (!item) return;
+
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        if (navigator.vibrate) navigator.vibrate(30);
+        openEdit(item.id, item.name);
+      }, 600);
+    }
+
+    function cancelLongPress() {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+
+    listEl.addEventListener('pointerdown', startLongPress);
+    listEl.addEventListener('pointerup', cancelLongPress);
+    listEl.addEventListener('pointercancel', cancelLongPress);
+    listEl.addEventListener('pointerleave', cancelLongPress);
 
     // ====== КЛИКИ ПО СПИСКУ ======
     listEl.addEventListener('click', async (e) => {
@@ -360,31 +692,29 @@
 
       const id = li.dataset.id;
 
-      // Удаление одного товара
       if (e.target.classList.contains('delete-btn')) {
         try {
           await api.deleteItem(id);
           await load();
         } catch (err) {
-          alert('Не удалось удалить товар');
+          toast('Не удалось удалить товар');
           console.error(err);
         }
         return;
       }
 
-      // Отметка «куплено»
       if (e.target.type === 'checkbox') {
         const done = e.target.checked;
 
         try {
           await api.updateItem(id, done);
 
-          const item = items.find(i => i.id == id);
+          const item = items.find(i => String(i.id) === String(id));
           if (item) item.done = done;
           render();
         } catch (err) {
           e.target.checked = !done;
-          alert('Не удалось обновить статус');
+          toast('Не удалось обновить статус');
           console.error(err);
         }
       }
@@ -392,9 +722,39 @@
 
     addBtn.addEventListener('click', add);
     clearAllBtn.addEventListener('click', clearAll);
-
     inputEl.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') add();
+    });
+
+    // ====== ИСТОРИЯ ПОСЕЩЕНИЙ (АДМИН) ======
+    const historyOverlay = document.getElementById('historyOverlay');
+    const historyList = document.getElementById('historyList');
+    const historyClose = document.getElementById('historyClose');
+
+    historyBtn.addEventListener('click', async () => {
+      historyList.innerHTML = '<div style="color:#8b95ad;">Загрузка...</div>';
+      historyOverlay.classList.add('show');
+
+      try {
+        const visits = await api.getVisits();
+        if (!visits.length) {
+          historyList.innerHTML = '<div style="color:#8b95ad;">Пока нет посещений</div>';
+          return;
+        }
+        historyList.innerHTML = visits.map(v => `
+          <div class="history-row">
+            <span class="history-name">${escapeHtml(v.user_name || 'Неизвестный')}</span>
+            <span class="history-time">${escapeHtml(formatDateTime(v.visited_at))}</span>
+          </div>
+        `).join('');
+      } catch (e) {
+        historyList.innerHTML = '<div style="color:#ff8080;">Ошибка загрузки истории</div>';
+        console.error(e);
+      }
+    });
+
+    historyClose.addEventListener('click', () => {
+      historyOverlay.classList.remove('show');
     });
 
     // ====== АВТООБНОВЛЕНИЕ ======
@@ -410,7 +770,10 @@
     }, 5000);
 
     // ====== СТАРТ ======
-    load();
+    if (isMax) {
+      api.logVisit().catch(e => console.error(e));
+      load();
+    }
   </script>
 </body>
 </html>
