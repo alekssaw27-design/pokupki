@@ -202,6 +202,26 @@
       width: 100%;
     }
 
+    .share-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .share-row button {
+      flex: 1 1 0;
+      padding: 12px 10px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid rgba(0, 200, 150, 0.35);
+      background: rgba(0, 200, 150, 0.12);
+      color: #7cf0c8;
+    }
+
+    .share-row button:active { opacity: 0.8; }
+
     .clear-all-btn, .history-btn {
       width: 100%;
       padding: 12px 14px;
@@ -250,6 +270,8 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
     }
     .toast.show { opacity: 1; }
 
@@ -278,7 +300,8 @@
       flex-direction: column;
     }
     .modal h2 { font-size: 17px; margin-bottom: 12px; }
-    .modal input {
+    .modal p { font-size: 14px; color: #a5b0cc; margin-bottom: 14px; line-height: 1.4; }
+    .modal input[type="text"] {
       width: 100%;
       padding: 12px 14px;
       border-radius: 10px;
@@ -295,6 +318,11 @@
       justify-content: flex-end;
       flex-wrap: wrap;
     }
+    .modal-actions.column {
+      flex-direction: column;
+      justify-content: stretch;
+    }
+    .modal-actions.column button { width: 100%; }
     .modal-actions button {
       padding: 10px 14px;
       border-radius: 10px;
@@ -336,6 +364,7 @@
       .container { padding: 14px 12px; }
       h1 { font-size: 18px; }
       .add-form button { padding: 12px 12px; font-size: 14px; }
+      .share-row button { font-size: 13px; padding: 11px 8px; }
     }
   </style>
 </head>
@@ -357,8 +386,12 @@
     <ul class="list" id="list"></ul>
 
     <div class="footer">
+      <div class="share-row">
+        <button id="copyBtn">📋 Копировать</button>
+        <button id="sendBtn">📤 Отправить</button>
+      </div>
       <button class="history-btn" id="historyBtn" style="display:none;">История посещений</button>
-      <button class="clear-all-btn" id="clearAllBtn" disabled>Очистить</button>
+      <button class="clear-all-btn" id="clearAllBtn" disabled>Очистить всё</button>
       <div class="status" id="status">Загрузка...</div>
     </div>
   </div>
@@ -368,7 +401,7 @@
     <p>Это приложение работает только внутри MAX.<br>Откройте его через бота в MAX.</p>
   </div>
 
-  <!-- Модалка редактирования -->
+  <!-- Редактирование товара -->
   <div class="overlay" id="editOverlay">
     <div class="modal">
       <h2>Редактировать товар</h2>
@@ -380,18 +413,53 @@
     </div>
   </div>
 
-  <!-- Модалка выбора очистки для админа -->
+  <!-- Подтверждение удаления одного товара -->
+  <div class="overlay" id="deleteConfirmOverlay">
+    <div class="modal">
+      <h2>Удалить товар?</h2>
+      <p id="deleteConfirmText">Товар будет удалён из списка.</p>
+      <div class="modal-actions">
+        <button class="btn-cancel" id="deleteCancel">Отмена</button>
+        <button class="btn-danger" id="deleteConfirm">Удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Выбор списка для копирования/отправки -->
+  <div class="overlay" id="shareOverlay">
+    <div class="modal">
+      <h2 id="shareTitle">Какой список?</h2>
+      <p>Выберите, что копировать или отправить.</p>
+      <div class="modal-actions column">
+        <button class="btn-save" id="shareMine">Свои публичные</button>
+        <button class="btn-save" id="shareAll">Весь список</button>
+        <button class="btn-cancel" id="shareCancel">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Очистка (выбор для админа) -->
   <div class="overlay" id="clearOverlay">
     <div class="modal">
       <h2>Что удалить?</h2>
-      <p style="font-size:14px;color:#8b95ad;margin-bottom:14px;">
-        Приватные товары других пользователей не удаляются.
-      </p>
-      <div class="modal-actions" style="justify-content:stretch;flex-direction:column;">
-        <button class="btn-cancel" id="clearMine" style="width:100%;">Только свои (приватные)</button>
-        <button class="btn-danger" id="clearPublic" style="width:100%;">Только публичные</button>
-        <button class="btn-danger" id="clearBoth" style="width:100%;">Свои и публичные</button>
-        <button class="btn-cancel" id="clearCancel" style="width:100%;">Отмена</button>
+      <p>Приватные товары других пользователей не удаляются.</p>
+      <div class="modal-actions column">
+        <button class="btn-cancel" id="clearMine">Только свои (приватные)</button>
+        <button class="btn-danger" id="clearPublic">Только публичные</button>
+        <button class="btn-danger" id="clearBoth">Свои и публичные</button>
+        <button class="btn-cancel" id="clearCancel">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Подтверждение очистки (обычный пользователь и админ) -->
+  <div class="overlay" id="clearConfirmOverlay">
+    <div class="modal">
+      <h2>Очистить список?</h2>
+      <p id="clearConfirmText">Будут удалены выбранные товары.</p>
+      <div class="modal-actions">
+        <button class="btn-cancel" id="clearConfirmCancel">Отмена</button>
+        <button class="btn-danger" id="clearConfirmOk">Очистить</button>
       </div>
     </div>
   </div>
@@ -414,7 +482,6 @@
     const SUPABASE_URL = 'https://appuhqjuysfqltqnevhy.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_9CeT-7ZT9PO7EjhQaUuiXw_fhiM5y-A';
 
-    // Список MAX ID администраторов (числа)
     const ADMIN_IDS = [6444733
       // 123456789
     ];
@@ -446,6 +513,8 @@
     const privateCheck = document.getElementById('privateCheck');
     const clearAllBtn = document.getElementById('clearAllBtn');
     const historyBtn = document.getElementById('historyBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const sendBtn = document.getElementById('sendBtn');
 
     const toastEl = document.getElementById('toast');
     let toastTimer = null;
@@ -542,7 +611,6 @@
         if (!res.ok) throw new Error('Ошибка удаления');
       },
 
-      // Удаление по произвольному PostgREST-фильтру
       async clearByFilter(filter) {
         const res = await fetch(
           `${SUPABASE_URL}/rest/v1/shopping_items?${filter}`,
@@ -601,7 +669,11 @@
       return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
-    // ====== ФИЛЬТРАЦИЯ ПРИВАТНЫХ ======
+    function formatNow() {
+      return formatDateTime(new Date().toISOString());
+    }
+
+    // ====== ВИДИМОСТЬ ======
     function isVisibleToMe(item) {
       if (!item.is_private) return true;
       return Number(item.added_by_id) === Number(currentUserId);
@@ -688,6 +760,43 @@
       }
     }
 
+    // ====== ПОДТВЕРЖДЕНИЕ УДАЛЕНИЯ ОДНОГО ======
+    const deleteConfirmOverlay = document.getElementById('deleteConfirmOverlay');
+    const deleteConfirmText = document.getElementById('deleteConfirmText');
+    const deleteCancel = document.getElementById('deleteCancel');
+    const deleteConfirm = document.getElementById('deleteConfirm');
+    let pendingDeleteId = null;
+
+    function askDeleteOne(id) {
+      const item = items.find(i => String(i.id) === String(id));
+      pendingDeleteId = id;
+      deleteConfirmText.textContent = item
+        ? `Удалить «${item.name}» из списка?`
+        : 'Товар будет удалён из списка.';
+      deleteConfirmOverlay.classList.add('show');
+    }
+
+    deleteCancel.addEventListener('click', () => {
+      deleteConfirmOverlay.classList.remove('show');
+      pendingDeleteId = null;
+    });
+
+    deleteConfirm.addEventListener('click', async () => {
+      if (!pendingDeleteId) return;
+      const id = pendingDeleteId;
+      pendingDeleteId = null;
+      deleteConfirmOverlay.classList.remove('show');
+
+      try {
+        await api.deleteItem(id);
+        await load();
+        toast('Товар удалён');
+      } catch (err) {
+        toast('Не удалось удалить товар');
+        console.error(err);
+      }
+    });
+
     // ====== ОЧИСТКА ======
     const clearOverlay = document.getElementById('clearOverlay');
     const clearMine = document.getElementById('clearMine');
@@ -695,52 +804,196 @@
     const clearBoth = document.getElementById('clearBoth');
     const clearCancel = document.getElementById('clearCancel');
 
-    // Фильтры для удаления:
-    // свои приватные — added_by_id = me AND is_private = true
-    // публичные — is_private = false
-    // свои и публичные — (is_private = false) OR (added_by_id = me AND is_private = true)
+    const clearConfirmOverlay = document.getElementById('clearConfirmOverlay');
+    const clearConfirmText = document.getElementById('clearConfirmText');
+    const clearConfirmCancel = document.getElementById('clearConfirmCancel');
+    const clearConfirmOk = document.getElementById('clearConfirmOk');
+    let pendingClearFilter = null;
+
     const filterMine = `added_by_id=eq.${currentUserId}&is_private=eq.true`;
     const filterPublic = `is_private=eq.false`;
     const filterBoth = `or=(is_private.eq.false,and(is_private.eq.true,added_by_id.eq.${currentUserId}))`;
 
-    async function doClear(filter) {
+    function askClear(filter, text) {
+      pendingClearFilter = filter;
+      clearConfirmText.textContent = text;
+      clearConfirmOverlay.classList.add('show');
+    }
+
+    clearConfirmCancel.addEventListener('click', () => {
+      clearConfirmOverlay.classList.remove('show');
+      pendingClearFilter = null;
+    });
+
+    clearConfirmOk.addEventListener('click', async () => {
+      if (!pendingClearFilter) return;
+      const filter = pendingClearFilter;
+      pendingClearFilter = null;
+      clearConfirmOverlay.classList.remove('show');
+
       try {
         await api.clearByFilter(filter);
-        clearOverlay.classList.remove('show');
         await load();
         toast('Список очищен');
       } catch (e) {
         toast('Не удалось очистить список');
         console.error(e);
       }
-    }
+    });
 
     clearAllBtn.addEventListener('click', () => {
       if (items.filter(isVisibleToMe).length === 0) return;
 
       if (isAdmin) {
-        // Админу — выбор, что удалять
         clearOverlay.classList.add('show');
         return;
       }
 
-      // Обычный пользователь — только свои приватные
-      if (!confirm('Удалить все ваши приватные товары?')) return;
-      doClear(filterMine);
+      askClear(filterMine, 'Удалить все ваши приватные товары?');
     });
 
-    clearMine.addEventListener('click', () => doClear(filterMine));
+    clearMine.addEventListener('click', () => {
+      clearOverlay.classList.remove('show');
+      askClear(filterMine, 'Удалить все ваши приватные товары?');
+    });
+
     clearPublic.addEventListener('click', () => {
-      if (!confirm('Удалить все публичные товары?')) return;
-      doClear(filterPublic);
+      clearOverlay.classList.remove('show');
+      askClear(filterPublic, 'Удалить все публичные товары?');
     });
+
     clearBoth.addEventListener('click', () => {
-      if (!confirm('Удалить свои приватные и все публичные товары?')) return;
-      doClear(filterBoth);
+      clearOverlay.classList.remove('show');
+      askClear(filterBoth, 'Удалить свои приватные и все публичные товары?');
     });
+
     clearCancel.addEventListener('click', () => {
       clearOverlay.classList.remove('show');
     });
+
+    // ====== КОПИРОВАТЬ / ОТПРАВИТЬ ======
+    const shareOverlay = document.getElementById('shareOverlay');
+    const shareTitle = document.getElementById('shareTitle');
+    const shareMine = document.getElementById('shareMine');
+    const shareAll = document.getElementById('shareAll');
+    const shareCancel = document.getElementById('shareCancel');
+
+    let shareAction = null; // 'copy' | 'send'
+
+    function openShare(action) {
+      shareAction = action;
+      shareTitle.textContent = action === 'send' ? 'Отправить какой список?' : 'Копировать какой список?';
+      shareOverlay.classList.add('show');
+    }
+
+    copyBtn.addEventListener('click', () => openShare('copy'));
+    sendBtn.addEventListener('click', () => openShare('send'));
+
+    shareCancel.addEventListener('click', () => {
+      shareOverlay.classList.remove('show');
+      shareAction = null;
+    });
+
+        function buildShareText(scope) {
+      // scope: 'mine' — свои публичные; 'all' — весь список, видимый мне
+      const visible = items.filter(isVisibleToMe);
+
+      const sorted = [...visible].sort((a, b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return ta - tb;
+      });
+
+      // Только неотмеченные
+      const notDone = sorted.filter(i => !i.done);
+
+      // Выбор области
+      const chosen = scope === 'mine'
+        ? notDone.filter(i => !i.is_private && Number(i.added_by_id) === Number(currentUserId))
+        : notDone;
+
+      if (chosen.length === 0) return null;
+
+      const lines = [];
+      lines.push('Список для покупок');
+      lines.push('Дата копирования: ' + formatNow());
+      lines.push('');
+      chosen.forEach(item => {
+        lines.push('- ' + item.name);
+      });
+
+      return lines.join('\n');
+    }
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {}
+
+      // Резервный способ для WebView
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function performShare(scope) {
+      const action = shareAction;
+      shareOverlay.classList.remove('show');
+      shareAction = null;
+
+      const text = buildShareText(scope);
+      if (!text) {
+        toast('Нет товаров для отправки');
+        return;
+      }
+
+      const ok = await copyText(text);
+      if (!ok) {
+        toast('Не удалось скопировать');
+        return;
+      }
+
+      if (action === 'copy') {
+        toast('Список скопирован');
+        return;
+      }
+
+      // Отправка: копируем и открываем выбор чата в MAX
+      toast('Список скопирован. Выберите чат в MAX');
+
+      if (webApp) {
+        try {
+          if (webApp.openShareDialog) {
+            webApp.openShareDialog({ text });
+          } else if (webApp.openChatsList) {
+            webApp.openChatsList();
+          } else if (webApp.shareContent) {
+            webApp.shareContent({ text });
+          } else if (webApp.openLink) {
+            // fallback: ничего не делаем, пользователь сам вставит в чат
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+    }
+
+    shareMine.addEventListener('click', () => performShare('mine'));
+    shareAll.addEventListener('click', () => performShare('all'));
 
     // ====== РЕДАКТИРОВАНИЕ ======
     const editOverlay = document.getElementById('editOverlay');
@@ -810,13 +1063,7 @@
       const id = li.dataset.id;
 
       if (e.target.classList.contains('delete-btn')) {
-        try {
-          await api.deleteItem(id);
-          await load();
-        } catch (err) {
-          toast('Не удалось удалить товар');
-          console.error(err);
-        }
+        askDeleteOne(id);
         return;
       }
 
