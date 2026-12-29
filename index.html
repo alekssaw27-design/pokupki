@@ -6,113 +6,202 @@
   <title>Список покупок</title>
   <script src="https://st.max.ru/js/max-web-app.js"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      min-height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #f5f5f5;
-      padding: 16px;
+      padding: 14px;
+      color: #f5f7fa;
+      background: #0b1020;
+      background-image:
+        radial-gradient(circle at 15% 0%, rgba(0, 122, 255, 0.35) 0%, transparent 45%),
+        radial-gradient(circle at 85% 10%, rgba(138, 43, 226, 0.30) 0%, transparent 40%),
+        radial-gradient(circle at 50% 100%, rgba(0, 200, 150, 0.18) 0%, transparent 50%),
+        linear-gradient(160deg, #0b1020 0%, #10162e 50%, #0a0f1c 100%);
+      background-attachment: fixed;
       min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
     }
+
     .container {
-      max-width: 600px;
-      margin: 0 auto;
-      background: #fff;
-      border-radius: 16px;
-      padding: 20px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      width: 100%;
+      max-width: 520px;
+      background: rgba(20, 26, 48, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 18px 16px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
     }
+
     h1 {
       font-size: 20px;
       margin-bottom: 16px;
-      color: #1a1a1a;
+      color: #ffffff;
+      font-weight: 600;
+      letter-spacing: 0.2px;
     }
+
     .add-form {
       display: flex;
       gap: 8px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
+      width: 100%;
     }
+
     .add-form input {
-      flex: 1;
-      padding: 12px 14px;
-      border: 1px solid #ddd;
-      border-radius: 10px;
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 13px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
       font-size: 16px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
       outline: none;
     }
-    .add-form input:focus { border-color: #007aff; }
+
+    .add-form input::placeholder { color: #8b95ad; }
+    .add-form input:focus { border-color: #2f8fff; box-shadow: 0 0 0 3px rgba(47, 143, 255, 0.18); }
+
     .add-form button {
-      padding: 12px 20px;
-      background: #007aff;
+      flex: 0 0 auto;
+      padding: 13px 16px;
+      background: linear-gradient(135deg, #2f8fff, #1a6fe0);
       color: #fff;
       border: none;
-      border-radius: 10px;
-      font-size: 16px;
-      font-weight: 500;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
-    .add-form button:active { opacity: 0.7; }
-    .list { list-style: none; }
+
+    .add-form button:active { transform: scale(0.97); opacity: 0.85; }
+
+    .list {
+      list-style: none;
+      width: 100%;
+    }
+
     .list li {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 12px 4px;
-      border-bottom: 1px solid #f0f0f0;
+      gap: 10px;
+      padding: 12px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       font-size: 16px;
+      width: 100%;
+      overflow: hidden;
     }
+
     .list li:last-child { border-bottom: none; }
+
     .list li.done .item-text {
       text-decoration: line-through;
-      color: #999;
+      color: #7a849b;
     }
+
     .list li input[type="checkbox"] {
       width: 22px;
       height: 22px;
-      accent-color: #007aff;
+      accent-color: #2f8fff;
       cursor: pointer;
       flex-shrink: 0;
     }
+
     .item-text {
-      flex: 1;
+      flex: 1 1 auto;
+      min-width: 0;
       word-break: break-word;
+      color: #eef2ff;
+      line-height: 1.3;
     }
+
     .delete-btn {
       background: none;
       border: none;
-      color: #ff3b30;
-      font-size: 20px;
+      color: #ff5c5c;
+      font-size: 19px;
       cursor: pointer;
-      padding: 4px 8px;
+      padding: 4px 6px;
       flex-shrink: 0;
     }
+
     .empty {
       text-align: center;
-      color: #999;
-      padding: 32px 0;
+      color: #8b95ad;
+      padding: 28px 0;
       font-size: 15px;
+      border-bottom: none !important;
+      justify-content: center;
     }
+
+    .footer {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .clear-all-btn {
+      width: 100%;
+      padding: 12px 14px;
+      background: rgba(255, 92, 92, 0.12);
+      color: #ff8080;
+      border: 1px solid rgba(255, 92, 92, 0.35);
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .clear-all-btn:active { background: rgba(255, 92, 92, 0.22); }
+    .clear-all-btn:disabled { opacity: 0.4; cursor: default; }
+
     .status {
       text-align: center;
       font-size: 12px;
-      color: #999;
-      margin-top: 16px;
+      color: #8b95ad;
+    }
+
+    @media (max-width: 360px) {
+      .container { padding: 14px 12px; }
+      h1 { font-size: 18px; }
+      .add-form button { padding: 12px 12px; font-size: 14px; }
     }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>🛒 Список покупок</h1>
+
     <div class="add-form">
       <input type="text" id="itemInput" placeholder="Название товара..." autocomplete="off">
       <button id="addBtn">Добавить</button>
     </div>
+
     <ul class="list" id="list"></ul>
-    <div class="status" id="status">Загрузка...</div>
+
+    <div class="footer">
+      <button class="clear-all-btn" id="clearAllBtn" disabled>Очистить всё</button>
+      <div class="status" id="status">Загрузка...</div>
+    </div>
   </div>
 
   <script>
     // ====== НАСТРОЙКА SUPABASE ======
-    // Вставьте сюда Project URL и Publishable key из Supabase
+    // ВАЖНО: правильный адрес проекта — appuhgjuysfqltqnevhy (g, а не q)
     const SUPABASE_URL = 'https://appuhqjuysfqltqnevhy.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_9CeT-7ZT9PO7EjhQaUuiXw_fhiM5y-A';
 
@@ -121,21 +210,21 @@
       window.WebApp.ready();
     }
 
-    // ====== ПРОСТАЯ ОБЁРТКА НАД SUPABASE REST ======
+    // ====== ОБЁРТКА НАД SUPABASE REST ======
     const api = {
-     async getItems() {
-      const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/shopping_items?select=*&order=created_at.asc`,
-      {
-        headers: {
-          'apikey': SUPABASE_ANON_KEY,
-          'Accept': 'application/json'
-        }
-      }
-     );
-    if (!res.ok) throw new Error('Ошибка загрузки');
-    return res.json();
-  },
+      async getItems() {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/shopping_items?select=*&order=created_at.asc`,
+          {
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Accept': 'application/json'
+            }
+          }
+        );
+        if (!res.ok) throw new Error('Ошибка загрузки');
+        return res.json();
+      },
 
       async addItem(name) {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/shopping_items`, {
@@ -171,12 +260,21 @@
           `${SUPABASE_URL}/rest/v1/shopping_items?id=eq.${id}`,
           {
             method: 'DELETE',
-            headers: {
-              'apikey': SUPABASE_ANON_KEY
-            }
+            headers: { 'apikey': SUPABASE_ANON_KEY }
           }
         );
         if (!res.ok) throw new Error('Ошибка удаления');
+      },
+
+      async clearAll() {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/shopping_items?id=gt.0`,
+          {
+            method: 'DELETE',
+            headers: { 'apikey': SUPABASE_ANON_KEY }
+          }
+        );
+        if (!res.ok) throw new Error('Ошибка очистки');
       }
     };
 
@@ -186,9 +284,12 @@
     const statusEl = document.getElementById('status');
     const inputEl = document.getElementById('itemInput');
     const addBtn = document.getElementById('addBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
 
     // ====== ОТРИСОВКА ======
     function render() {
+      clearAllBtn.disabled = items.length === 0;
+
       if (items.length === 0) {
         listEl.innerHTML =
           '<li class="empty">Список пуст. Добавьте товар 👆</li>';
@@ -238,14 +339,28 @@
       }
     }
 
-    // ====== ОБРАБОТКА КЛИКОВ ======
+    // ====== ОЧИСТКА ВСЕГО ======
+    async function clearAll() {
+      if (items.length === 0) return;
+      if (!confirm('Удалить все товары из списка?')) return;
+
+      try {
+        await api.clearAll();
+        await load();
+      } catch (e) {
+        alert('Не удалось очистить список');
+        console.error(e);
+      }
+    }
+
+    // ====== КЛИКИ ПО СПИСКУ ======
     listEl.addEventListener('click', async (e) => {
       const li = e.target.closest('li');
       if (!li || !li.dataset.id) return;
 
       const id = li.dataset.id;
 
-      // Удаление
+      // Удаление одного товара
       if (e.target.classList.contains('delete-btn')) {
         try {
           await api.deleteItem(id);
@@ -264,7 +379,6 @@
         try {
           await api.updateItem(id, done);
 
-          // Сразу обновляем интерфейс
           const item = items.find(i => i.id == id);
           if (item) item.done = done;
           render();
@@ -277,26 +391,26 @@
     });
 
     addBtn.addEventListener('click', add);
+    clearAllBtn.addEventListener('click', clearAll);
+
     inputEl.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') add();
     });
 
     // ====== АВТООБНОВЛЕНИЕ ======
-    // Каждые 5 секунд проверяем изменения у других пользователей
     setInterval(async () => {
       try {
         const fresh = await api.getItems();
         if (JSON.stringify(fresh) !== JSON.stringify(items)) {
           items = fresh;
           render();
+          statusEl.textContent = `Товаров: ${items.length}`;
         }
-      } catch (e) {
-        // Тихо игнорируем ошибки опроса
-      }
+      } catch (e) {}
     }, 5000);
 
     // ====== СТАРТ ======
     load();
   </script>
 </body>
-</html>ё
+</html>
