@@ -123,20 +123,19 @@
 
     // ====== ПРОСТАЯ ОБЁРТКА НАД SUPABASE REST ======
     const api = {
-      async getItems() {
-      async getItems() 
-        const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/shopping_items?select=*&order=created_at.asc`,
-          {
-            headers: {
-              'apikey': SUPABASE_ANON_KEY,
-              'Accept': 'application/json'
-            }
-          }
-        );
-        if (!res.ok) throw new Error('Ошибка загрузки');
-        return res.json();
-      },
+     async getItems() {
+      const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/shopping_items?select=*&order=created_at.asc`,
+      {
+        headers: {
+          'apikey': SUPABASE_ANON_KEY,
+          'Accept': 'application/json'
+        }
+      }
+     );
+    if (!res.ok) throw new Error('Ошибка загрузки');
+    return res.json();
+  },
 
       async addItem(name) {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/shopping_items`, {
