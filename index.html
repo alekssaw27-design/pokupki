@@ -864,7 +864,6 @@
 
     // ====== СОХРАНИТЬ И ОТПРАВИТЬ ======
     const shareOverlay = document.getElementById('shareOverlay');
-    const shareTitle = document.getElementById('shareTitle');
     const sharePrivate = document.getElementById('sharePrivate');
     const sharePublic = document.getElementById('sharePublic');
     const shareAll = document.getElementById('shareAll');
@@ -878,7 +877,7 @@
       shareOverlay.classList.remove('show');
     });
 
-        function buildShareText(scope) {
+    function buildShareText(scope) {
       // scope: 'private' | 'public' | 'all'
       const visible = items.filter(isVisibleToMe);
       const notDone = visible.filter(i => !i.done);
@@ -886,16 +885,13 @@
       let chosen = [];
 
       if (scope === 'private') {
-        // Только приватные товары текущего пользователя
         chosen = notDone.filter(i =>
           i.is_private === true &&
           Number(i.added_by_id) === Number(currentUserId)
         );
       } else if (scope === 'public') {
-        // Только публичные товары
         chosen = notDone.filter(i => i.is_private === false);
       } else {
-        // Весь список: всё видимое, что не отмечено
         chosen = notDone;
       }
 
@@ -912,6 +908,7 @@
 
       return lines.join('\n');
     }
+
     async function copyText(text) {
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -935,6 +932,34 @@
       }
     }
 
+    function openMaxShare(text) {
+      if (!webApp) return false;
+
+      try {
+        // Пытаемся открыть диалог отправки в MAX — одинаково для любого списка
+        if (typeof webApp.openShareDialog === 'function') {
+          webApp.openShareDialog({ text });
+          return true;
+        }
+        if (typeof webApp.shareContent === 'function') {
+          webApp.shareContent({ text });
+          return true;
+        }
+        if (typeof webApp.openChatsList === 'function') {
+          webApp.openChatsList();
+          return true;
+        }
+        if (typeof webApp.openLink === 'function') {
+          // fallback: если нет встроенного шаринга, просто не мешаем пользователю
+          return false;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+
+      return false;
+    }
+
     async function performShare(scope) {
       shareOverlay.classList.remove('show');
 
@@ -952,18 +977,10 @@
 
       toast('Список скопирован. Выберите чат в MAX');
 
-      if (webApp) {
-        try {
-          if (webApp.openShareDialog) {
-            webApp.openShareDialog({ text });
-          } else if (webApp.openChatsList) {
-            webApp.openChatsList();
-          } else if (webApp.shareContent) {
-            webApp.shareContent({ text });
-          }
-        } catch (e) {
-          console.error(e);
-        }
+      const opened = openMaxShare(text);
+      if (!opened) {
+        // Если MAX API недоступен, пользователь просто вставит текст в чат вручную
+        console.warn('MAX share dialog недоступен, текст скопирован в буфер');
       }
     }
 
